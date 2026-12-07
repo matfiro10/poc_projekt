@@ -4,6 +4,7 @@ from typing import assert_never
 from PySide6.QtGui import QPixmap
 from src.algorithms.nn_interp import nn_interp_vectorized
 from src.algorithms.bicubic_interp import bicubic_interp
+from src.algorithms.srcnn_interp import DEFAULT_MODELS_DIR, srcnn_interp
 from src.utils.qt_image_utils import (
     ImageIOError,
     load_image_as_numpy,
@@ -27,6 +28,7 @@ class ScaleFactor(IntEnum):
 class InterpolationAlgorithm(StrEnum):
     NEAREST = "nearest"
     BICUBIC = "bicubic"
+    SRCNN = "srcnn"
 
     @property
     def label(self) -> str:
@@ -35,6 +37,8 @@ class InterpolationAlgorithm(StrEnum):
                 return "Nearest Neighbor"
             case InterpolationAlgorithm.BICUBIC:
                 return "Bicubic"
+            case InterpolationAlgorithm.SRCNN:
+                return "SRCNN (Deep Learning)"
             case _ as unreachable:
                 assert_never(unreachable)
 
@@ -45,6 +49,7 @@ class ImageUpscaler:
         default_scale: ScaleFactor = ScaleFactor.X2,
         default_algorithm: InterpolationAlgorithm = InterpolationAlgorithm.NEAREST,
         max_output_megapixels: float = MAX_OUTPUT_MEGAPIXELS,
+        models_dir: Path | str = DEFAULT_MODELS_DIR,
     ) -> None:
         self._source_path: Path | None = None
         self._original_image: ImageArray | None = None
@@ -52,6 +57,7 @@ class ImageUpscaler:
         self._scale: ScaleFactor = default_scale
         self._algorithm: InterpolationAlgorithm = default_algorithm
         self._max_output_megapixels: float = max_output_megapixels
+        self._models_dir: Path = Path(models_dir)
 
     @property
     def source_path(self) -> Path | None:
@@ -73,7 +79,6 @@ class ImageUpscaler:
     def scale(self) -> ScaleFactor:
         return self._scale
 
-
     @scale.setter
     def scale(self, value: ScaleFactor | int) -> None:
         try:
@@ -88,11 +93,9 @@ class ImageUpscaler:
             self._scale = new_scale
             self._processed_image = None
 
-
     @property
     def algorithm(self) -> InterpolationAlgorithm:
         return self._algorithm
-
 
     @algorithm.setter
     def algorithm(self, value: InterpolationAlgorithm | str) -> None:
@@ -108,14 +111,12 @@ class ImageUpscaler:
             self._algorithm = new_algorithm
             self._processed_image = None
 
-
     def load_image(self, file_path: str | Path) -> None:
         loaded: ImageArray = load_image_as_numpy(file_path)
 
         self._source_path = Path(file_path)
         self._original_image = loaded
         self._processed_image = None
-
 
     def process(self) -> ImageArray:
         if self._original_image is None:
@@ -138,29 +139,33 @@ class ImageUpscaler:
             raise ImageIOError(
                 f"Obraz wynikowy ({new_width}x{new_height} px, {out_megapixels:.1f} MP) "
                 f"przekracza bezpieczny limit {self._max_output_megapixels:.0f} MP."
-        )
+            )
 
         match self._algorithm:
             case InterpolationAlgorithm.NEAREST:
                 self._processed_image = nn_interp_vectorized(
                     self._original_image, factor, factor
                 )
-       
             case InterpolationAlgorithm.BICUBIC:
                 self._processed_image = bicubic_interp(
                     self._original_image, factor, factor
                 )
+            case InterpolationAlgorithm.SRCNN:
+                try:
+                    self._processed_image = srcnn_interp(
+                        self._original_image, factor, self._models_dir
+                    )
+                except (FileNotFoundError, ValueError) as exc:
+                    raise ImageIOError(str(exc)) from exc
             case _ as unreachable:
                 assert_never(unreachable)
 
         return self._processed_image
 
-
     def get_original_pixmap(self) -> QPixmap:
         if self._original_image is None:
             raise ImageIOError("Nie wczytano jeszcze żadnego obrazu.")
         return numpy_to_qpixmap(self._original_image)
-
 
     def get_result_pixmap(self, auto_process: bool = True) -> QPixmap:
         if self._processed_image is None:
@@ -170,7 +175,6 @@ class ImageUpscaler:
 
         assert self._processed_image is not None
         return numpy_to_qpixmap(self._processed_image)
-
 
     def save_result(self, file_path: str | Path, auto_process: bool = True) -> None:
         """Zapisuje przeskalowany obraz do pliku na dysku."""

@@ -1,10 +1,8 @@
 from pathlib import Path
-from sys import path
 import numpy as np
 from numpy.typing import NDArray
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage, QImageReader, QPixmap
-from openpyxl import reader
 
 from src.constants import MAX_INPUT_MEGAPIXELS, QT_ALLOCATION_LIMIT_MB, ImageArray
 
