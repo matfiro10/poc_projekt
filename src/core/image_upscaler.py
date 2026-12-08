@@ -155,7 +155,7 @@ class ImageUpscaler:
                     self._processed_image = srcnn_interp(
                         self._original_image, factor, self._models_dir
                     )
-                except (FileNotFoundError, ValueError) as exc:
+                except Exception as exc:
                     raise ImageIOError(str(exc)) from exc
             case _ as unreachable:
                 assert_never(unreachable)

@@ -28,6 +28,14 @@ text = {
         "status_original": "Oryginał: {width}x{height} px",
         "status_method_changed": "Zmieniono metodę na: {method}",
         "status_scale_changed": "Zmieniono skalę na: {scale}",
+
+        # metody
+
+        "methods": {
+            "nearest": "Najbliższy sąsiad",
+            "bicubic": "Dwukubiczna",
+            "srcnn": "SRCNN (Deep Learning)",
+        },
     },
 
     "en": {
@@ -57,5 +65,11 @@ text = {
         "status_original": "Original: {width}x{height} px",
         "status_method_changed": "Method changed to: {method}",
         "status_scale_changed": "Scale changed to: {scale}",
+
+        "methods": {
+            "nearest": "Nearest Neighbor",
+            "bicubic": "Bicubic",
+            "srcnn": "SRCNN (Deep Learning)",
+        },
     },
 }

@@ -1,31 +1,32 @@
 from pathlib import Path
 import cv2
 import numpy as np
+import onnxruntime as ort
 from src.constants import ImageArray
 
 DEFAULT_MODELS_DIR = Path(__file__).resolve().parents[2] / "src/models"
 SUPPORTED_SCALES = frozenset({2, 3, 4})
 
-_NET_CACHE: dict[Path, cv2.dnn.Net] = {}
+_SESSION_CACHE: dict[Path, ort.InferenceSession] = {}
 
 
-def _get_net(model_path: Path) -> cv2.dnn.Net:
-    cached = _NET_CACHE.get(model_path)
+def _get_session(model_path: Path) -> ort.InferenceSession:
+    cached = _SESSION_CACHE.get(model_path)
     if cached is not None:
         return cached
-
     if not model_path.is_file():
         raise FileNotFoundError(f"Brak pliku modelu SRCNN: {model_path}")
+    session = ort.InferenceSession(
+        str(model_path), providers=["CPUExecutionProvider"]
+    )
+    _SESSION_CACHE[model_path] = session
+    return session
 
-    net = cv2.dnn.readNetFromONNX(str(model_path))
-    _NET_CACHE[model_path] = net
-    return net
 
-
-def _infer_luminance(net: cv2.dnn.Net, y_channel: np.ndarray) -> np.ndarray:
+def _infer_luminance(session: ort.InferenceSession, y_channel: np.ndarray) -> np.ndarray:
     blob = (y_channel.astype(np.float32) / 255.0)[np.newaxis, np.newaxis, :, :]
-    net.setInput(blob)
-    output = net.forward()[0, 0]
+    input_name = session.get_inputs()[0].name
+    output = session.run(None, {input_name: blob})[0][0, 0]
 
     if output.shape != y_channel.shape:
         pad_y = (y_channel.shape[0] - output.shape[0]) // 2
@@ -41,9 +42,9 @@ def _infer_luminance(net: cv2.dnn.Net, y_channel: np.ndarray) -> np.ndarray:
 
 
 def srcnn_interp(
-    image: ImageArray,
-    scale: int,
-    models_dir: Path | str = DEFAULT_MODELS_DIR,
+        image: ImageArray,
+        scale: int,
+        models_dir: Path | str = DEFAULT_MODELS_DIR,
 ) -> ImageArray:
     if scale not in SUPPORTED_SCALES:
         allowed = sorted(SUPPORTED_SCALES)
@@ -52,21 +53,21 @@ def srcnn_interp(
         )
 
     model_path = Path(models_dir) / f"srcnn_x{scale}.onnx"
-    net = _get_net(model_path)
+    session = _get_session(model_path)
 
     height, width = image.shape[:2]
     target_size = (width * scale, height * scale)
     bicubic = cv2.resize(image, target_size, interpolation=cv2.INTER_CUBIC)
 
     if bicubic.ndim == 2:
-        return _infer_luminance(net, bicubic)
+        return _infer_luminance(session, bicubic)
 
     has_alpha = bicubic.shape[2] == 4
     rgb = bicubic[:, :, :3] if has_alpha else bicubic
 
     ycrcb = cv2.cvtColor(rgb, cv2.COLOR_RGB2YCrCb)
     y, cr, cb = cv2.split(ycrcb)
-    out_y = _infer_luminance(net, y)
+    out_y = _infer_luminance(session, y)
 
     merged = cv2.merge([out_y, cr, cb])
     out_rgb = cv2.cvtColor(merged, cv2.COLOR_YCrCb2RGB)

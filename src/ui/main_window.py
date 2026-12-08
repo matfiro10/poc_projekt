@@ -195,13 +195,14 @@ class MainWindow(QMainWindow):
         self._right_card.sync_from(self._left_card)
 
         rh, rw = res.shape[:2]
+        method_name = self.t["methods"][self._upscaler.algorithm.value]
         self._info_label.setText(
             format_resolution_banner(
                 orig_pixmap.width(),
                 orig_pixmap.height(),
                 rw,
                 rh,
-                self._upscaler.algorithm.label,
+                method_name,
                 self._upscaler.scale.label,
             )
         )
@@ -248,7 +249,10 @@ class MainWindow(QMainWindow):
         selected_algo = InterpolationAlgorithm(self._center_chose_method.currentData())
         self._upscaler.algorithm = selected_algo
         if self._upscaler.has_image:
-            self._right_card.clear_image(f"Zmieniono metodę na: {selected_algo.label}")
+            method_name = self.t["methods"][selected_algo.value]
+            self._right_card.clear_image(
+                self.t["status_method_changed"].format(method=method_name)
+            )
 
     def _on_scale_changed(self) -> None:
         selected_scale = ScaleFactor(self._center_chose_scale.currentData())
@@ -281,6 +285,14 @@ class MainWindow(QMainWindow):
                 self._right_card.clear_image(self.t["right_view_scale"])
             else:
                 self._right_card.clear_image(self.t["right_view"])
+
+        for idx in range(self._center_chose_method.count()):
+            raw_data = self._center_chose_method.itemData(idx)
+            if raw_data is not None:
+                algo = InterpolationAlgorithm(raw_data)
+                self._center_chose_method.setItemText(
+                    idx, self.t["methods"][algo.value]
+                )
 
     def _on_change_language(self) -> None:
         self._lang = "en" if self._lang == "pl" else "pl"
