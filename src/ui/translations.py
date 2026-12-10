@@ -38,7 +38,7 @@ text = {
         "button_other": "Scale",
         "button_rest": "Reset",
         "button_export": "Export",
-        "button_fit": "Fit view",
+        "button_fit": "Adjust the view",
 
         "opis_label": "Method:",
         "scale_label": "Scale:",
