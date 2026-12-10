@@ -67,8 +67,8 @@ def bicubic_interp(
 ) -> ImageArray:
     """Powiększa obraz za pomocą separowalnej interpolacji dwusześciennej (Bicubic)."""
     height, width = img.shape[:2]
-    new_height: int = int(height * y_scale)
-    new_width: int = int(width * x_scale)
+    new_height: int = max(1, round(height * y_scale))
+    new_width: int = max(1, round(width * x_scale))
 
     img_float: NDArray[np.float64] = img.astype(np.float64)
 

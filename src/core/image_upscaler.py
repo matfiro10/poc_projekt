@@ -1,4 +1,6 @@
-from enum import IntEnum, StrEnum
+import fractions
+from fractions import Fraction
+from enum import IntEnum, StrEnum, Enum
 from pathlib import Path
 from typing import assert_never
 from PySide6.QtGui import QPixmap
@@ -14,15 +16,31 @@ from src.utils.qt_image_utils import (
 from src.constants import MAX_OUTPUT_MEGAPIXELS, ImageArray
 
 
-class ScaleFactor(IntEnum):
+# class ScaleFactor(IntEnum):
+#     X1 = 1
+#     X2 = 2
+#     X3 = 3
+#     X4 = 4
+
+class ScaleFactor(Enum):
+    X1_4 = 1/4
+    X1_3 = 1/3
+    X1_2 = 0.5
     X1 = 1
     X2 = 2
     X3 = 3
     X4 = 4
 
+
+
     @property
     def label(self) -> str:
-        return f"{self.value}x"
+        fraction = Fraction(self.value).limit_denominator(10)
+
+        if fraction.denominator == 1:
+            return f"{fraction.numerator}x"
+
+        return f"{fraction.numerator}/{fraction.denominator}x"
 
 
 class InterpolationAlgorithm(StrEnum):
@@ -122,7 +140,7 @@ class ImageUpscaler:
         if self._original_image is None:
             raise ImageIOError("Brak wczytanego obrazu do przetworzenia.")
 
-        factor: int = int(self._scale)
+        factor: float = float(self._scale.value)
         if factor == 1:
             self._processed_image = self._original_image.copy()
             return self._processed_image
@@ -131,8 +149,8 @@ class ImageUpscaler:
         width: int
         height, width = self._original_image.shape[:2]
 
-        new_height: int = max(1, height * factor)
-        new_width: int = max(1, width * factor)
+        new_height: int = max(1, round(height * factor))
+        new_width: int = max(1, round(width * factor))
 
         out_megapixels: float = (new_height * new_width) / 1_000_000.0
         if out_megapixels > self._max_output_megapixels:
@@ -151,9 +169,14 @@ class ImageUpscaler:
                     self._original_image, factor, factor
                 )
             case InterpolationAlgorithm.SRCNN:
+                if factor < 1:
+                    raise ImageIOError(
+                        f"SRCNN obsługuje tylko powiększanie (skale 1x, 2x, 3x, 4x). "
+                        f"Wybrana skala: {self._scale.label}."
+                    )
                 try:
                     self._processed_image = srcnn_interp(
-                        self._original_image, factor, self._models_dir
+                        self._original_image, int(factor), self._models_dir
                     )
                 except (FileNotFoundError, ValueError) as exc:
                     raise ImageIOError(str(exc)) from exc
