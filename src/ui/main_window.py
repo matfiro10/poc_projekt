@@ -268,6 +268,10 @@ class MainWindow(QMainWindow):
         self._center_opis_label.setText(self.t["opis_label"])
         self._center_scale_label.setText(self.t["scale_label"])
 
+        for i in range(self._center_chose_method.count()):
+            algo = self._center_chose_method.itemData(i)
+            self._center_chose_method.setItemText(i, self.t[f"method_{algo}"])
+
         self._flag_on_change()
 
         if not self._upscaler.has_image:

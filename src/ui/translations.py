@@ -12,6 +12,10 @@ text = {
         "opis_label": "Metoda:",
         "scale_label": "Skala:",
 
+        "method_nearest": "Najbliższy sąsiad",
+        "method_bicubic": "Dwusześcienna",
+        "method_srcnn": "SRCNN (uczenie głębokie)",
+
         "left_view": "Obraz",
         "right_view": "Wynik",
         "right_view_scale": "Gotowy do skalowania",
@@ -42,6 +46,10 @@ text = {
 
         "opis_label": "Method:",
         "scale_label": "Scale:",
+
+        "method_nearest": "Nearest Neighbor",
+        "method_bicubic": "Bicubic",
+        "method_srcnn": "SRCNN (Deep Learning)",
 
         "left_view": "Image",
         "right_view": "Result",
