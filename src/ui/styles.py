@@ -87,6 +87,12 @@ QLabel#section_label {
     margin-top: 4px;
 }
 
+QLabel#dim_separator {
+    color: #8B949E;
+    font-size: 13px;
+    font-weight: 600;
+}
+
 QComboBox {
     background-color: #252A34;
     border: 1px solid #343B48;
@@ -102,6 +108,12 @@ QComboBox:hover {
     background-color: #2B313D;
 }
 
+QComboBox:disabled {
+    background-color: #1C2028;
+    border-color: #282D37;
+    color: #5C6470;
+}
+
 QComboBox QAbstractItemView {
     background-color: #1E222B;
     border: 1px solid #343B48;
@@ -111,9 +123,37 @@ QComboBox QAbstractItemView {
     outline: 0;
 }
 
-QFrame#divider {
-    background-color: #2B303B;
-    max-height: 1px;
-    margin: 4px 0;
+QCheckBox {
+    color: #C9D1D9;
+    font-size: 12px;
+    spacing: 8px;
+    margin-top: 2px;
+}
+
+QLineEdit#dim_input {
+    background-color: #252A34;
+    border: 1px solid #343B48;
+    border-radius: 7px;
+    color: #E6EDF3;
+    font-size: 13px;
+    min-height: 34px;
+    padding: 0 6px;
+    selection-background-color: #2563EB;
+    selection-color: #FFFFFF;
+}
+
+QLineEdit#dim_input:hover {
+    border-color: #465062;
+    background-color: #2B313D;
+}
+
+QLineEdit#dim_input:focus {
+    border-color: #3B82F6;
+}
+
+QLineEdit#dim_input:disabled {
+    background-color: #1C2028;
+    border-color: #282D37;
+    color: #9BA3AF;
 }
 """

@@ -3,6 +3,10 @@ from pathlib import Path
 import torch
 from torch import nn
 
+SRC_DIR = Path(__file__).resolve().parent
+PTH_DIR = SRC_DIR / "models" / "pth"
+ONNX_DIR = SRC_DIR / "models" / "onnx"
+
 
 class SRCNN(nn.Module):
     def __init__(self, num_channels: int = 1) -> None:
@@ -18,7 +22,9 @@ class SRCNN(nn.Module):
         return self.conv3(x)
 
 
-def convert_all(models_dir: Path = Path("models")) -> None:
+def convert_all(pth_dir: Path = PTH_DIR, onnx_dir: Path = ONNX_DIR) -> None:
+    onnx_dir.mkdir(parents=True, exist_ok=True)
+
     dummy_input = torch.randn(1, 1, 64, 64)
     export_kwargs: dict = {
         "opset_version": 12,
@@ -33,8 +39,8 @@ def convert_all(models_dir: Path = Path("models")) -> None:
         export_kwargs["dynamo"] = False
 
     for scale in (2, 3, 4):
-        pth_path = models_dir / f"srcnn_x{scale}.pth"
-        onnx_path = models_dir / f"srcnn_x{scale}.onnx"
+        pth_path = pth_dir / f"srcnn_x{scale}.pth"
+        onnx_path = onnx_dir / f"srcnn_x{scale}.onnx"
 
         if not pth_path.is_file():
             print(f"Pominięto (brak pliku): {pth_path}")

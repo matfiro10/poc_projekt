@@ -1,9 +1,21 @@
+import sys
 from pathlib import Path
 import cv2
 import numpy as np
 from src.constants import ImageArray
 
-DEFAULT_MODELS_DIR = Path(__file__).resolve().parents[2] / "src/models"
+
+def _get_default_models_dir() -> Path:
+    meipass = getattr(sys, "_MEIPASS", None)
+    if getattr(sys, "frozen", False) and meipass is not None:
+        base = Path(meipass)
+        if (base / "src" / "models" / "onnx").is_dir():
+            return base / "src" / "models" / "onnx"
+        return base / "models" / "onnx"
+    return Path(__file__).resolve().parents[1] / "models" / "onnx"
+
+
+DEFAULT_MODELS_DIR = _get_default_models_dir()
 SUPPORTED_SCALES = frozenset({2, 3, 4})
 
 _NET_CACHE: dict[Path, cv2.dnn.Net] = {}

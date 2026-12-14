@@ -1,37 +1,28 @@
-import fractions
+from enum import Enum, StrEnum
 from fractions import Fraction
-from enum import IntEnum, StrEnum, Enum
 from pathlib import Path
 from typing import assert_never
 from PySide6.QtGui import QPixmap
-from src.algorithms.nn_interp import nn_interp_vectorized
 from src.algorithms.bicubic_interp import bicubic_interp
+from src.algorithms.nn_interp import nn_interp_vectorized
 from src.algorithms.srcnn_interp import DEFAULT_MODELS_DIR, srcnn_interp
+from src.constants import MAX_OUTPUT_MEGAPIXELS, ImageArray
 from src.utils.qt_image_utils import (
     ImageIOError,
     load_image_as_numpy,
     numpy_to_qpixmap,
     save_numpy_image,
 )
-from src.constants import MAX_OUTPUT_MEGAPIXELS, ImageArray
 
-
-# class ScaleFactor(IntEnum):
-#     X1 = 1
-#     X2 = 2
-#     X3 = 3
-#     X4 = 4
 
 class ScaleFactor(Enum):
-    X1_4 = 1/4
-    X1_3 = 1/3
+    X1_4 = 1 / 4
+    X1_3 = 1 / 3
     X1_2 = 0.5
     X1 = 1
     X2 = 2
     X3 = 3
     X4 = 4
-
-
 
     @property
     def label(self) -> str:
@@ -73,6 +64,7 @@ class ImageUpscaler:
         self._original_image: ImageArray | None = None
         self._processed_image: ImageArray | None = None
         self._scale: ScaleFactor = default_scale
+        self._custom_size: tuple[int, int] | None = None
         self._algorithm: InterpolationAlgorithm = default_algorithm
         self._max_output_megapixels: float = max_output_megapixels
         self._models_dir: Path = Path(models_dir)
@@ -98,7 +90,7 @@ class ImageUpscaler:
         return self._scale
 
     @scale.setter
-    def scale(self, value: ScaleFactor | int) -> None:
+    def scale(self, value: ScaleFactor | int | float) -> None:
         try:
             new_scale = ScaleFactor(value)
         except ValueError as exc:
@@ -110,6 +102,33 @@ class ImageUpscaler:
         if new_scale != self._scale:
             self._scale = new_scale
             self._processed_image = None
+
+    @property
+    def custom_size(self) -> tuple[int, int] | None:
+        return self._custom_size
+
+    @custom_size.setter
+    def custom_size(self, value: tuple[int, int] | None) -> None:
+        if value is not None:
+            target_width, target_height = value
+            if target_width < 1 or target_height < 1:
+                raise ValueError(
+                    f"Nieprawidłowa rozdzielczość docelowa: {target_width}x{target_height}"
+                )
+            normalized: tuple[int, int] | None = (int(target_width), int(target_height))
+        else:
+            normalized = None
+
+        if normalized != self._custom_size:
+            self._custom_size = normalized
+            self._processed_image = None
+
+    @property
+    def target_label(self) -> str:
+        if self._custom_size is not None:
+            target_width, target_height = self._custom_size
+            return f"{target_width}x{target_height} px"
+        return self._scale.label
 
     @property
     def algorithm(self) -> InterpolationAlgorithm:
@@ -140,17 +159,32 @@ class ImageUpscaler:
         if self._original_image is None:
             raise ImageIOError("Brak wczytanego obrazu do przetworzenia.")
 
-        factor: float = float(self._scale.value)
-        if factor == 1:
-            self._processed_image = self._original_image.copy()
-            return self._processed_image
-
         height: int
         width: int
         height, width = self._original_image.shape[:2]
 
-        new_height: int = max(1, round(height * factor))
-        new_width: int = max(1, round(width * factor))
+        if self._custom_size is not None:
+            if self._algorithm == InterpolationAlgorithm.SRCNN:
+                raise ImageIOError(
+                    "SRCNN obsługuje tylko predefiniowane skale 2x, 3x i 4x "
+                    "(bez własnej rozdzielczości)."
+                )
+            new_width, new_height = self._custom_size
+            if new_width == width and new_height == height:
+                self._processed_image = self._original_image.copy()
+                return self._processed_image
+            x_scale: float = new_width / width
+            y_scale: float = new_height / height
+            factor: float = 0.0
+        else:
+            factor = float(self._scale.value)
+            if factor == 1:
+                self._processed_image = self._original_image.copy()
+                return self._processed_image
+            new_height = max(1, round(height * factor))
+            new_width = max(1, round(width * factor))
+            x_scale = factor
+            y_scale = factor
 
         out_megapixels: float = (new_height * new_width) / 1_000_000.0
         if out_megapixels > self._max_output_megapixels:
@@ -162,11 +196,11 @@ class ImageUpscaler:
         match self._algorithm:
             case InterpolationAlgorithm.NEAREST:
                 self._processed_image = nn_interp_vectorized(
-                    self._original_image, factor, factor
+                    self._original_image, x_scale, y_scale
                 )
             case InterpolationAlgorithm.BICUBIC:
                 self._processed_image = bicubic_interp(
-                    self._original_image, factor, factor
+                    self._original_image, x_scale, y_scale
                 )
             case InterpolationAlgorithm.SRCNN:
                 if factor < 1:
@@ -200,7 +234,6 @@ class ImageUpscaler:
         return numpy_to_qpixmap(self._processed_image)
 
     def save_result(self, file_path: str | Path, auto_process: bool = True) -> None:
-        """Zapisuje przeskalowany obraz do pliku na dysku."""
         if self._processed_image is None:
             if not auto_process:
                 raise ImageIOError("Obraz nie został jeszcze przeskalowany.")
