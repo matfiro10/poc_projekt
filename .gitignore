@@ -22,8 +22,9 @@ __pycache__/
 *.xlsx
 *.png
 !assets/*.png
+!src/icons/app_icon.png
 
-# IDE 
+# IDE
 .vscode/
 .idea/
 .DS_Store
