@@ -41,7 +41,7 @@ class MainWindow(QMainWindow):
         self._connect_signals()
 
     def _create_button(
-        self, label: str, object_name: str | None = None
+            self, label: str, object_name: str | None = None
     ) -> QPushButton:
         button = QPushButton(label)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -231,6 +231,29 @@ class MainWindow(QMainWindow):
             lambda: self._left_card.sync_from(self._right_card)
         )
 
+    def _update_resolution_banner(self) -> None:
+        if self._upscaler.original_image is None:
+            return
+        oh, ow = self._upscaler.original_image.shape[:2]
+        if self._upscaler.processed_image is None:
+            self._info_label.setText(
+                self.t["status_original"].format(width=ow, height=oh)
+            )
+            return
+
+        rh, rw = self._upscaler.processed_image.shape[:2]
+        method_name = self.t[f"method_{self._upscaler.algorithm.value}"]
+        self._info_label.setText(
+            format_resolution_banner(
+                ow,
+                oh,
+                rw,
+                rh,
+                method_name,
+                self._upscaler.target_label,
+            )
+        )
+
     def _on_load_image(self) -> None:
         file_path = ask_open_image_path(self)
         if not file_path:
@@ -255,12 +278,7 @@ class MainWindow(QMainWindow):
             )
 
         self._right_card.clear_image(self.t["right_view_scale"])
-        self._info_label.setText(
-            self.t["status_original"].format(
-                width=orig_pixmap.width(),
-                height=orig_pixmap.height(),
-            )
-        )
+        self._update_resolution_banner()
 
     def _on_process_image(self) -> None:
         if not self._upscaler.has_image:
@@ -268,7 +286,7 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            res = self._upscaler.process()
+            self._upscaler.process()
         except ImageIOError as exc:
             show_warning(self, self.t["msg_process_error"], str(exc))
             return
@@ -285,17 +303,7 @@ class MainWindow(QMainWindow):
         else:
             self._right_card.fit_image()
 
-        rh, rw = res.shape[:2]
-        self._info_label.setText(
-            format_resolution_banner(
-                orig_pixmap.width(),
-                orig_pixmap.height(),
-                rw,
-                rh,
-                self._upscaler.algorithm.label,
-                self._upscaler.target_label,
-            )
-        )
+        self._update_resolution_banner()
 
     def _on_reset(self) -> None:
         self._custom_res_checkbox.setChecked(False)
@@ -335,6 +343,7 @@ class MainWindow(QMainWindow):
                     self._right_card.sync_from(self._left_card)
                 else:
                     self._right_card.fit_image()
+                self._update_resolution_banner()
         except ImageIOError as exc:
             show_warning(self, self.t["msg_save_error"], str(exc))
 
@@ -416,6 +425,8 @@ class MainWindow(QMainWindow):
 
         if not self._upscaler.has_image:
             self._info_label.setText(self.t["info_label"])
+        else:
+            self._update_resolution_banner()
 
         if not self._left_card.has_pixmap():
             self._left_card.clear_image(self.t["left_view"])

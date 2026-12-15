@@ -54,11 +54,11 @@ class InterpolationAlgorithm(StrEnum):
 
 class ImageUpscaler:
     def __init__(
-        self,
-        default_scale: ScaleFactor = ScaleFactor.X2,
-        default_algorithm: InterpolationAlgorithm = InterpolationAlgorithm.NEAREST,
-        max_output_megapixels: float = MAX_OUTPUT_MEGAPIXELS,
-        models_dir: Path | str = DEFAULT_MODELS_DIR,
+            self,
+            default_scale: ScaleFactor = ScaleFactor.X2,
+            default_algorithm: InterpolationAlgorithm = InterpolationAlgorithm.NEAREST,
+            max_output_megapixels: float = MAX_OUTPUT_MEGAPIXELS,
+            models_dir: Path | str = DEFAULT_MODELS_DIR,
     ) -> None:
         self._source_path: Path | None = None
         self._original_image: ImageArray | None = None
@@ -212,7 +212,7 @@ class ImageUpscaler:
                     self._processed_image = srcnn_interp(
                         self._original_image, int(factor), self._models_dir
                     )
-                except (FileNotFoundError, ValueError) as exc:
+                except Exception as exc:
                     raise ImageIOError(str(exc)) from exc
             case _ as unreachable:
                 assert_never(unreachable)
