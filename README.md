@@ -39,12 +39,12 @@ Poniższa komenda buduje aplikację do jednego pliku `.exe`, dołącza ikonę or
 Uruchom w PowerShell w katalogu projektu (z aktywnym venv):
 
 ```powershell
-pyinstaller --noconfirm --clean --onefile --windowed --name SkalowanieObrazow --icon src\icons\app_icon.ico --add-data "src\models\onnx;src\models\onnx" --add-data "src\icons;src\icons" main.py
+python -m PyInstaller --noconfirm --clean --onefile --windowed --name ImageRescalerBenchmark --icon src\icons\app_icon.ico --add-data "src\models\onnx;src\models\onnx" --add-data "src\icons;src\icons" main.py
 ```
 
 Po kompilacji plik znajdziesz w:
 
-- `dist\SkalowanieObrazow.exe`
+- `dist\ImageRescalerBenchmark.exe`
 
 ### Co robią najważniejsze opcje
 - `--onefile` — buduje jeden plik EXE.
@@ -74,7 +74,7 @@ pyinstaller --noconfirm --clean --onefile --windowed --name SkalowanieObrazow --
   - Najbliższy sąsiad
   - Dwusześcienna (Bicubic)
   - SRCNN (uczenie głębokie)
-- **Skala** — predefiniowane skale: `1/4x`, `1/3x`, `1/2x`, `1x`, `2x`, `3x`, `4x`.
+- **Skala** — predefiniowane skale: `1/4x`, `1/3x`, `1/2x`, `2x`, `3x`, `4x`.
 - **Własny rozmiar (px)** — pozwala podać własną szerokość i wysokość wyniku.
   - Po zaznaczeniu tego pola ręczne pola szerokości/wysokości są aktywne, a lista skali jest wyłączona.
 
