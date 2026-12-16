@@ -3,7 +3,7 @@ from numpy.typing import NDArray
 from src.constants import ImageArray
 
 
-def _cubic_weights(d: NDArray[np.float64], a: float = -0.75) -> NDArray[np.float64]:
+def _cubic_weights(d: NDArray[np.float64], a: float = -0.5) -> NDArray[np.float64]:
     abs_d = np.abs(d)
     abs_d2 = abs_d ** 2
     abs_d3 = abs_d ** 3
@@ -29,31 +29,22 @@ def _cubic_weights(d: NDArray[np.float64], a: float = -0.75) -> NDArray[np.float
 
 
 def _resize_axis(
-    img: NDArray[np.float64], new_size: int, scale: float, axis: int, a: float = -0.75
+    img: NDArray[np.float64], new_size: int, scale: float, axis: int, a: float = -0.5
 ) -> NDArray[np.float64]:
     old_size: int = img.shape[axis]
     coords: NDArray[np.float64] = (
         np.arange(new_size, dtype=np.float64) + 0.5
     ) / scale - 0.5
 
-    filter_scale: float = min(1.0, scale)
-    radius: int = int(np.ceil(2.0 / filter_scale))
-
     base_idx: NDArray[np.int_] = np.floor(coords).astype(np.int_)
     frac: NDArray[np.float64] = coords - base_idx
 
-    offsets = range(-radius + 1, radius + 1)
+    offsets = (-1, 0, 1, 2)
     neighbor_indices = [
         np.clip(base_idx + offset, 0, old_size - 1) for offset in offsets
     ]
 
-    raw_weights = [
-        _cubic_weights((frac - offset) * filter_scale, a=a) for offset in offsets
-    ]
-    weight_sum: NDArray[np.float64] = np.zeros_like(frac)
-    for w in raw_weights:
-        weight_sum += w
-    weights = [w / weight_sum for w in raw_weights]
+    weights = [_cubic_weights(frac - offset, a=a) for offset in offsets]
 
     if axis == 1:
         shaped_weights = [w[None, :, None] for w in weights]
@@ -71,7 +62,7 @@ def _resize_axis(
 
 
 def bicubic_interp(
-    img: ImageArray, x_scale: float, y_scale: float, a: float = -0.75
+    img: ImageArray, x_scale: float, y_scale: float, a: float = -0.5
 ) -> ImageArray:
     height, width = img.shape[:2]
     new_height: int = max(1, round(height * y_scale))

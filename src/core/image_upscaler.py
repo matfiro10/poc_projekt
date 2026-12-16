@@ -19,7 +19,6 @@ class ScaleFactor(Enum):
     X1_4 = 1 / 4
     X1_3 = 1 / 3
     X1_2 = 0.5
-    X1 = 1
     X2 = 2
     X3 = 3
     X4 = 4
@@ -178,9 +177,6 @@ class ImageUpscaler:
             factor: float = 0.0
         else:
             factor = float(self._scale.value)
-            if factor == 1:
-                self._processed_image = self._original_image.copy()
-                return self._processed_image
             new_height = max(1, round(height * factor))
             new_width = max(1, round(width * factor))
             x_scale = factor
@@ -205,7 +201,7 @@ class ImageUpscaler:
             case InterpolationAlgorithm.SRCNN:
                 if factor < 1:
                     raise ImageIOError(
-                        f"SRCNN obsługuje tylko powiększanie (skale 1x, 2x, 3x, 4x). "
+                        f"SRCNN obsługuje tylko powiększanie (skale 2x, 3x, 4x). "
                         f"Wybrana skala: {self._scale.label}."
                     )
                 try:

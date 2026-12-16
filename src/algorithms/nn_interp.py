@@ -15,9 +15,9 @@ def nn_interp_for(
     )
 
     for i in range(new_height):
-        orig_y: int = min(int(i / y_scale), height - 1)
+        orig_y: int = min(int((i + 0.5) / y_scale), height - 1)
         for j in range(new_width):
-            orig_x: int = min(int(j / x_scale), width - 1)
+            orig_x: int = min(int((j + 0.5) / x_scale), width - 1)
             new_img[i, j] = img[orig_y, orig_x]
 
     return new_img
@@ -31,10 +31,18 @@ def nn_interp_vectorized(
     new_width: int = max(1, round(width * x_scale))
 
     orig_y: NDArray[np.int_] = np.clip(
-        (np.arange(new_height) / y_scale).astype(int), 0, height - 1
+        np.floor((np.arange(new_height, dtype=np.float64) + 0.5) / y_scale).astype(
+            np.int_
+        ),
+        0,
+        height - 1,
     )
     orig_x: NDArray[np.int_] = np.clip(
-        (np.arange(new_width) / x_scale).astype(int), 0, width - 1
+        np.floor((np.arange(new_width, dtype=np.float64) + 0.5) / x_scale).astype(
+            np.int_
+        ),
+        0,
+        width - 1,
     )
 
     return img[orig_y[:, None], orig_x]
